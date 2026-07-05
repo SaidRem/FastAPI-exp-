@@ -1,0 +1,10 @@
+services:
+  advertisement-api:
+    build: .
+    container_name: advertisement-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
