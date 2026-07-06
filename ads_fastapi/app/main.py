@@ -1,3 +1,4 @@
+from datetime import date, datetime, time, timedelta
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
@@ -128,6 +129,18 @@ def search_advertisements(
     price: float | None = Query(default=None, gt=0),
     price_from: float | None = Query(default=None, gt=0),
     price_to: float | None = Query(default=None, gt=0),
+    created_at: date | None = Query(
+        default=None,
+        description="Filter by exact creation date. Format: YYYY-MM-DD",
+    ),
+    created_at_from: date | None = Query(
+        default=None,
+        description="Filter advertisements created from this date. Format: YYYY-MM-DD",
+    ),
+    created_at_to: date | None = Query(
+        default=None,
+        description="Filter advertisements created up to this date. Format: YYYY-MM-DD",
+    ),
 ):
     query = select(Advertisement)
 
@@ -148,6 +161,24 @@ def search_advertisements(
 
     if price_to is not None:
         query = query.where(Advertisement.price <= price_to)
+
+    if created_at is not None:
+        start_datetime = datetime.combine(created_at, time.min)
+        end_datetime = start_datetime + timedelta(days=1)
+
+        query = query.where(Advertisement.created_at >= start_datetime)
+        query = query.where(Advertisement.created_at < end_datetime)
+    else:
+        if created_at_from is not None:
+            start_datetime = datetime.combine(created_at_from, time.min)
+            query = query.where(Advertisement.created_at >= start_datetime)
+
+        if created_at_to is not None:
+            end_datetime = datetime.combine(
+                created_at_to + timedelta(days=1),
+                time.min,
+            )
+            query = query.where(Advertisement.created_at < end_datetime)
 
     query = query.order_by(Advertisement.id)
 
